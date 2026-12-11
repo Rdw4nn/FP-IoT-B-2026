@@ -1,0 +1,10 @@
+@"
+__pycache__/
+*.py[cod]
+.env
+venv/
+.venv/
+.idea/
+.vscode/
+*.log
+"@ | Out-File -Encoding utf8 .gitignore

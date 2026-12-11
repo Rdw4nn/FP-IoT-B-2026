@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Nose BBM Dashboard</title>
+<script src="/static/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --ink: #1c2430;
+    --mut: #6b7686;
+    --line: #e3e7ee;
+    --acc: #0b6e8a;
+    --ok: #1a8f5a;
+    --bad: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.45 system-ui, Segoe UI, Roboto, sans-serif;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 24px;
+    background: #0b3d52;
+    color: #fff;
+  }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  .hdr-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    background: #ffffff22;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #999; }
+  .dot.on { background: #3ddc84; }
+  .dot.rec { background: #ff5a5a; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .fan-btn {
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #ffffff22;
+    color: #fff;
+    border: 1px solid #ffffff44;
+    cursor: pointer;
+  }
+  .fan-btn.on { background: var(--ok); border-color: #3ddc84; }
+
+  /* Layout */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 18px;
+    display: grid;
+    gap: 16px;
+    grid-template-columns: 320px 1fr;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    min-width: 0;
+  }
+  .card h2 {
+    font-size: 13px;
+    margin: 0 0 12px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--mut);
+  }
+  .full { grid-column: 1 / -1; }
+  .bt-grid { display: grid; gap: 16px; grid-template-columns: 280px 1fr; align-items: start; }
+  .chart-box { height: 290px; }
+  .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Form & Buttons */
+  label { display: block; font-size: 12px; color: var(--mut); margin: 8px 0 3px; }
+  label.first { margin-top: 0; }
+  select, input {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+    background: #fff;
+  }
+  select.compact { width: auto; padding: 4px 8px; }
+  button {
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--acc);
+    color: #fff;
+  }
+  button.sec { background: #e9edf3; color: var(--ink); }
+  button.stop { background: var(--bad); }
+  button.xs { padding: 3px 8px; font-size: 12px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  .row > * { flex: 1; }
+  .hint { color: var(--mut); font-size: 12px; margin: 8px 0 0; }
+  .msg { font-size: 12px; color: var(--bad); min-height: 16px; margin-top: 6px; }
+
+  /* Metrics & Classification */
+  .kpi { display: flex; gap: 18px; flex-wrap: wrap; }
+  .kpi div b { display: block; font-size: 22px; }
+  .kpi div span { color: var(--mut); font-size: 12px; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: var(--acc); transition: width .2s; }
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11.5px; background: #e9edf3; margin: 2px 4px 0 0; }
+  .pred { font-size: 20px; font-weight: 700; color: var(--acc); }
+  .proba-row { font-size: 12px; display: flex; justify-content: space-between; }
+  .proba-bar { margin: 2px 0 6px; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { color: var(--mut); font-weight: 600; position: sticky; top: 0; background: #fff; z-index: 1; }
+  .scroll { max-height: 340px; overflow: auto; }
+  .scroll-sm { max-height: 220px; overflow: auto; }
+  .ok { color: var(--ok); font-weight: 600; }
+  .no { color: var(--bad); font-weight: 600; }
+  .mut { color: var(--mut); }
+  .pager { display: flex; gap: 8px; align-items: center; margin-top: 10px; color: var(--mut); }
+  .pager button { padding: 4px 10px; }
+
+  @media (max-width: 860px) {
+    main, .bt-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>E-Nose BBM &middot; Dashboard</h1>
+  <div class="hdr-actions">
+    <button class="fan-btn" id="bFan" title="Toggle kipas purging">Fan: OFF</button>
+    <span class="pill"><span class="dot" id="dDev"></span><span id="tDev">alat offline</span></span>
+    <span class="pill"><span class="dot" id="dRec"></span><span id="tRec">tidak merekam</span></span>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Sesi pengambilan data</h2>
+    <label class="first" for="fLabel">Sampel</label>
+    <select id="fLabel"></select>
+    <label for="fWaktu">Waktu</label>
+    <select id="fWaktu"></select>
+    <label for="fRuang">Ruangan</label>
+    <input id="fRuang" value="A" maxlength="10" placeholder="A / B / C">
+    <label for="fCatatan">Catatan (opsional)</label>
+    <input id="fCatatan" placeholder="suhu, kelembapan, dll">
+    <div class="row">
+      <button id="bStart">Mulai</button>
+      <button id="bStop" class="stop" disabled>Stop</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <p class="hint">
+      Klik <b>Mulai</b> tepat sebelum alat masuk fase sampling, lalu <b>Stop</b> saat sampling selesai.
+      Hanya data fase sampling yang disimpan.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Grafik live (voltase sensor, V)</h2>
+    <div class="chart-box"><canvas id="chart"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Progres dataset</h2>
+    <div class="kpi">
+      <div><b id="kRows">0</b><span>baris data / min <span id="kMin">200</span></span></div>
+      <div><b id="kSess">0</b><span>sesi selesai</span></div>
+    </div>
+    <div class="bar"><i id="pbar" style="width:0%"></i></div>
+    <div id="perLabel" class="hint"></div>
+  </section>
+
+  <section class="card">
+    <h2>Klasifikasi</h2>
+    <div class="row" style="margin-top:0;align-items:center">
+      <div style="flex:2">
+        <div class="pred" id="pred">-</div>
+        <div id="predSub" class="hint" style="margin-top:2px">model belum dilatih</div>
+      </div>
+      <div style="flex:1">
+        <button id="bTrain" class="sec" style="width:100%">Latih model</button>
+      </div>
+    </div>
+    <div id="trainRes" class="hint"></div>
+    <div id="proba" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card full">
+    <h2>Uji Blindtest (tidak masuk dataset training)</h2>
+    <div class="bt-grid">
+      <div>
+        <label class="first" for="btKode">Kode sampel uji (opsional)</label>
+        <input id="btKode" placeholder="otomatis: Uji-1, Uji-2, ...">
+        <div class="row">
+          <button id="bBtStart">Mulai Blindtest</button>
+          <button id="bBtStop" class="stop" disabled>Stop &amp; Prediksi</button>
+        </div>
+        <div class="msg" id="btMsg"></div>
+        <div id="btLive" class="hint">Siap untuk pengujian sampel acak.</div>
+      </div>
+      <div class="scroll-sm">
+        <table>
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Sampel</th>
+              <th>Prediksi</th>
+              <th>Confidence</th>
+              <th>Label Asli (verifikasi)</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tBt"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="card full">
+    <h2>Kondisi pengambilan (butuh &ge; <span id="kRep">5</span> ulangan tiap kondisi)</h2>
+    <div class="scroll-sm">
+      <table>
+        <thead>
+          <tr><th>Sampel</th><th>Waktu</th><th>Ruangan</th><th>Sesi</th><th>Baris</th><th>Status</th></tr>
+        </thead>
+        <tbody id="tCond"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card full">
+    <div class="between">
+      <h2 style="margin:0">Dataset</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="fSess" class="compact"><option value="">Semua sesi</option></select>
+        <button id="bCsv">Ekspor CSV</button>
+      </div>
+    </div>
+    <div class="scroll" style="margin-top:12px">
+      <table>
+        <thead><tr id="hRows"></tr></thead>
+        <tbody id="tRows"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button class="sec" id="pPrev">&larr;</button>
+      <span id="pInfo"></span>
+      <button class="sec" id="pNext">&rarr;</button>
+      <span style="flex:1"></span>
+      <button class="sec" id="bDel" disabled>Hapus sesi terpilih</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const COLORS = ['#0b6e8a', '#e07b00', '#1a8f5a', '#a3338c', '#c0392b', '#5b6b8c'];
+const PER = 25;
+
+let SENSORS = [];
+let LABELS = [];
+let PAGE = 0;
+let TOTAL = 0;
+let FAN_ON = false;
+let LAST_BT_JSON = '';
+
+const chart = new Chart($('chart'), {
+  type: 'line',
+  data: { labels: [], datasets: [] },
+  options: {
+    animation: false,
+    maintainAspectRatio: false,
+    pointRadius: 0,
+    borderWidth: 1.6,
+    scales: {
+      x: { ticks: { maxTicksLimit: 8 } },
+      y: { title: { display: true, text: 'V' } }
+    },
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+
+async function api(url, opt) {
+  const r = await fetch(url, opt);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || r.statusText);
+  return d;
+}
+
+function renderFan(on) {
+  FAN_ON = !!on;
+  $('bFan').textContent = 'Fan: ' + (FAN_ON ? 'ON' : 'OFF');
+  $('bFan').className = 'fan-btn' + (FAN_ON ? ' on' : '');
+}
+
+async function loadStatus() {
+  const s = await api('/api/status');
+  if (!SENSORS.length) {
+    SENSORS = s.sensors;
+    LABELS = s.labels;
+    chart.data.datasets = SENSORS.map((n, i) => ({
+      label: `S${i + 1} (${n})`,
+      data: [],
+      borderColor: COLORS[i]
+    }));
+    $('fLabel').innerHTML = LABELS.map(l => `<option>${l}</option>`).join('');
+    $('fWaktu').innerHTML = s.waktu.map(w => `<option>${w}</option>`).join('');
+    $('hRows').innerHTML = ['id', 'sesi', 'sampel', 'waktu', 'ruangan', 'ulangan', 'timestamp', ...SENSORS]
+      .map(h => `<th>${h}</th>`).join('');
+    $('kMin').textContent = s.min_rows;
+  }
+
+  renderFan(s.fan_on);
+  $('dDev').className = 'dot' + (s.device_online ? ' on' : '');
+  $('tDev').textContent = s.device_online ? `alat online (${s.device_id})` : 'alat offline';
+
+  const a = s.active_session;
+  $('dRec').className = 'dot' + (a ? ' rec' : '');
+  $('tRec').textContent = a ? `merekam: ${a.label} #${a.ulangan}` : 'tidak merekam';
+
+  $('bStart').disabled = !!a;
+  $('bStop').disabled = !a;
+  $('bBtStart').disabled = !!s.blindtest_active;
+  $('bBtStop').disabled = !s.blindtest_active;
+  $('kRows').textContent = s.total_rows;
+  $('pbar').style.width = Math.min(100, s.total_rows / s.min_rows * 100) + '%';
+}
+
+async function loadLive() {
+  if (!SENSORS.length) return;
+  const d = await api('/api/live?n=120');
+  chart.data.labels = d.map(r => r.ts.slice(11, 19));
+  SENSORS.forEach((_, i) => {
+    chart.data.datasets[i].data = d.map(r => r['s' + (i + 1)]);
+  });
+  chart.update();
+}
+
+async function loadStats() {
+  const s = await api('/api/stats');
+  $('kRep').textContent = s.min_repeat;
+  $('kSess').textContent = s.kondisi.reduce((a, c) => a + c.n_sesi, 0);
+  $('perLabel').innerHTML = Object.entries(s.per_label)
+    .map(([k, v]) => `<span class="tag">${k}: ${v}</span>`).join('') || 'belum ada data';
+  $('tCond').innerHTML = s.kondisi.map(c =>
+    `<tr>
+      <td>${c.label}</td><td>${c.waktu}</td><td>${c.ruangan}</td>
+      <td>${c.n_sesi}</td><td>${c.n_rows}</td>
+      <td class="${c.ok ? 'ok' : 'no'}">${c.ok ? 'cukup' : 'kurang ' + (s.min_repeat - c.n_sesi)}</td>
+    </tr>`
+  ).join('') || '<tr><td colspan="6" class="mut">belum ada sesi selesai</td></tr>';
+}
+
+async function loadSessions() {
+  const ss = await api('/api/sessions');
+  const cur = $('fSess').value;
+  $('fSess').innerHTML = '<option value="">Semua sesi</option>' +
+    ss.map(s => `<option value="${s.id}">#${s.id} ${s.label} ${s.waktu} ${s.ruangan} (ulangan ${s.ulangan}, ${s.n_rows} baris)</option>`).join('');
+  $('fSess').value = cur;
+  $('bDel').disabled = !$('fSess').value;
+}
+
+async function loadRows() {
+  const sid = $('fSess').value;
+  const d = await api(`/api/readings?limit=${PER}&offset=${PAGE * PER}` + (sid ? `&session_id=${sid}` : ''));
+  TOTAL = d.total;
+  $('tRows').innerHTML = d.rows.map(r =>
+    `<tr>
+      <td>${r.id}</td><td>${r.session_id}</td><td>${r.label}</td><td>${r.waktu}</td>
+      <td>${r.ruangan}</td><td>${r.ulangan}</td><td>${r.ts.replace('T', ' ').slice(0, 23)}</td>
+      ${[1, 2, 3, 4, 5, 6].map(i => `<td>${r['s' + i].toFixed(4)}</td>`).join('')}
+    </tr>`
+  ).join('');
+  const last = Math.max(0, Math.ceil(TOTAL / PER) - 1);
+  $('pInfo').textContent = `${TOTAL ? PAGE * PER + 1 : 0}-${Math.min(TOTAL, (PAGE + 1) * PER)} dari ${TOTAL}`;
+  $('pPrev').disabled = PAGE <= 0;
+  $('pNext').disabled = PAGE >= last;
+}
+
+async function loadPred() {
+  try {
+    const p = await api('/api/predict?n=10');
+    $('pred').textContent = p.prediksi;
+    $('predSub').textContent = `confidence ${(p.confidence * 100).toFixed(1)}% (dari ${p.n} pembacaan terakhir)`;
+    $('proba').innerHTML = Object.entries(p.proba).map(([k, v]) =>
+      `<div class="proba-row"><span>${k}</span><span>${(v * 100).toFixed(1)}%</span></div>
+       <div class="bar proba-bar"><i style="width:${v * 100}%"></i></div>`
+    ).join('');
+  } catch (e) {
+    $('predSub').textContent = e.message;
+  }
+}
+
+async function loadBlindtest() {
+  const b = await api('/api/blindtest');
+  if (b.active) {
+    const lp = b.live_pred;
+    $('btLive').innerHTML = `Menguji <b>${b.kode}</b> (${b.n_samples} titik)` +
+      (lp ? ` &rarr; sementara: <b style="color:var(--acc)">${lp.prediksi}</b> (${(lp.confidence * 100).toFixed(1)}%)`
+          : ' &rarr; menunggu data sensor...');
+  } else if (!$('btLive').dataset.keep) {
+    $('btLive').textContent = 'Siap untuk pengujian sampel acak.';
+  }
+
+  const btJson = JSON.stringify(b.history);
+  if (btJson === LAST_BT_JSON) return;
+  LAST_BT_JSON = btJson;
+
+  $('tBt').innerHTML = b.history.map(h => {
+    const opts = '<option value="">-- pilih --</option>' +
+      LABELS.map(l => `<option value="${l}" ${h.actual_label === l ? 'selected' : ''}>${l}</option>`).join('');
+    const st = !h.actual_label
+      ? '<span class="mut">belum diverifikasi</span>'
+      : (h.actual_label === h.prediksi ? '<span class="ok">Cocok</span>' : '<span class="no">Meleset</span>');
+    return `<tr>
+      <td><b>${h.kode}</b></td>
+      <td>${h.n_samples}</td>
+      <td><b>${h.prediksi}</b></td>
+      <td>${(h.confidence * 100).toFixed(1)}%</td>
+      <td><select class="compact" onchange="verifyBt(${h.id}, this.value)">${opts}</select></td>
+      <td>${st}</td>
+      <td><button class="sec xs" onclick="delBt(${h.id})">&times;</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" class="mut">belum ada riwayat blindtest</td></tr>';
+}
+
+window.verifyBt = async (id, val) => {
+  await api(`/api/blindtest/${id}/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ actual_label: val || null })
+  });
+  LAST_BT_JSON = '';
+  loadBlindtest();
+};
+
+window.delBt = async id => {
+  await api(`/api/blindtest/${id}`, { method: 'DELETE' });
+  LAST_BT_JSON = '';
+  loadBlindtest();
+};
+
+$('bFan').onclick = async () => {
+  const r = await api('/api/fan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ on: !FAN_ON })
+  });
+  renderFan(r.fan_on);
+};
+
+$('bStart').onclick = async () => {
+  $('msg').textContent = '';
+  try {
+    await api('/api/sessions/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        label: $('fLabel').value,
+        waktu: $('fWaktu').value,
+        ruangan: $('fRuang').value,
+        catatan: $('fCatatan').value || null
+      })
+    });
+    refreshAll();
+  } catch (e) { $('msg').textContent = e.message; }
+};
+
+$('bStop').onclick = async () => {
+  try { await api('/api/sessions/stop', { method: 'POST' }); refreshAll(); }
+  catch (e) { $('msg').textContent = e.message; }
+};
+
+$('bBtStart').onclick = async () => {
+  $('btMsg').textContent = '';
+  delete $('btLive').dataset.keep;
+  try {
+    await api('/api/blindtest/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kode: $('btKode').value || null })
+    });
+    $('btKode').value = '';
+    loadStatus();
+    loadBlindtest();
+  } catch (e) { $('btMsg').textContent = e.message; }
+};
+
+$('bBtStop').onclick = async () => {
+  $('btMsg').textContent = '';
+  try {
+    const r = await api('/api/blindtest/stop', { method: 'POST' });
+    $('btLive').dataset.keep = '1';
+    $('btLive').innerHTML = `Hasil <b>${r.kode}</b> (${r.n_samples} titik): <b style="color:var(--acc)">${r.prediksi}</b> (${(r.confidence * 100).toFixed(1)}%)`;
+    LAST_BT_JSON = '';
+    loadStatus();
+    loadBlindtest();
+  } catch (e) {
+    $('btMsg').textContent = e.message;
+    loadStatus();
+    loadBlindtest();
+  }
+};
+
+$('bCsv').onclick = () => { location.href = '/api/export.csv'; };
+
+$('bTrain').onclick = async () => {
+  $('trainRes').textContent = 'melatih...';
+  try {
+    const r = await api('/api/model/train', { method: 'POST' });
+    $('trainRes').textContent = `${r.n_rows} baris, ${r.n_sessions} sesi. Akurasi hold-out per sesi: ` +
+      (r.accuracy_holdout_per_sesi == null ? (r.note || '-') : (r.accuracy_holdout_per_sesi * 100).toFixed(1) + '%');
+  } catch (e) { $('trainRes').textContent = e.message; }
+};
+
+$('fSess').onchange = () => {
+  PAGE = 0;
+  $('bDel').disabled = !$('fSess').value;
+  loadRows();
+};
+$('pPrev').onclick = () => { PAGE--; loadRows(); };
+$('pNext').onclick = () => { PAGE++; loadRows(); };
+$('bDel').onclick = async () => {
+  const id = $('fSess').value;
+  if (id && confirm('Hapus sesi #' + id + ' beserta datanya?')) {
+    await api('/api/sessions/' + id, { method: 'DELETE' });
+    $('fSess').value = '';
+    refreshAll();
+  }
+};
+
+function refreshAll() {
+  loadStatus();
+  loadStats();
+  loadSessions();
+  loadRows();
+  loadBlindtest();
+}
+
+refreshAll();
+setInterval(() => { loadStatus(); loadLive(); loadPred(); loadBlindtest(); }, 1000);
+setInterval(() => { loadStats(); loadSessions(); loadRows(); }, 5000);
+</script>
+</body>
+</html>
