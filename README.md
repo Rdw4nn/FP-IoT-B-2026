@@ -1,5 +1,15 @@
 # E-Nose BBM - Software (dashboard + database)
 
+| No  | Nama                           | NRP        |
+| --- | ------------------------------ | ---------- |
+| 1   | Revalinda Bunga Nayla Laksono  | 5027251011 |
+| 2   | Muhammad Ridwan                | 5027251113 |
+| 3   | Rheza Pramudita Adi Putra      | 5027251090 |
+| 4   | A. Algifari Rantiga Isdar      | 5027251112 |
+| 5   | Achmad Rifqy Aqila             | 5027251102 |
+| 6   | Nayla Aisha Hanifa             | 5027251075 |
+| 7   | Helen Audya Yuniarini          | 5027251069 |
+
 ## Jalankan
     pip install -r requirements.txt
     uvicorn app:app --host 0.0.0.0 --port 8000
